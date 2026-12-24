@@ -68,7 +68,7 @@ Instructions:
 
     const responseText = response.text?.trim() || '';
     if (!responseText) {
-      return resultMap;
+      throw new Error('Empty classification response.');
     }
 
     const parsed: LlmClassificationResult[] = JSON.parse(responseText);
@@ -77,8 +77,12 @@ Instructions:
         resultMap.set(item.description, item);
       }
     }
-  } catch (err: any) {
-    console.error('Gemini classification error:', err.message || err);
+    if (items.some(item => !resultMap.has(item.description))) {
+      throw new Error('Missing classifications for one or more transactions.');
+    }
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err);
+    throw new Error(`Vertex AI classification failed: ${message}`, { cause: err });
   }
 
   return resultMap;
