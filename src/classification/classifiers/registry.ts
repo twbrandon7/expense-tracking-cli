@@ -2,6 +2,7 @@ import { TransactionClassifier } from '../../types';
 import { HouseRentalClassifier } from './house-rental';
 import { CarLoanClassifier } from './car-loan';
 import { TelecomFeeClassifier } from './telecom-fee';
+import { TransferClassifier } from './transfer';
 
 export class ClassifierRegistry {
   private classifiers: Map<string, TransactionClassifier> = new Map();
@@ -11,6 +12,7 @@ export class ClassifierRegistry {
       new HouseRentalClassifier(),
       new CarLoanClassifier(),
       new TelecomFeeClassifier(),
+      new TransferClassifier(),
     ]
   ) {
     for (const classifier of initialClassifiers) {

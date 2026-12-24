@@ -72,6 +72,8 @@ export interface TransactionClassifier<TOptions = any> {
 
 export interface ClassificationRule {
   pattern?: string;
+  transaction_date?: string;
+  is_exact?: boolean;
   classifier?: string;
   options?: Record<string, any>;
   type: string;

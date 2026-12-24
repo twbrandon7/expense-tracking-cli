@@ -76,6 +76,8 @@ export function matchRule(
     : target;
 
   for (const rule of rules) {
+    if (rule.transaction_date && rule.transaction_date !== row.transaction_date) continue;
+
     // 1. Code-based classifier matching
     if (rule.classifier) {
       const classifier = registry.get(rule.classifier);
@@ -97,7 +99,9 @@ export function matchRule(
     // 2. Pattern matching
     if (rule.pattern) {
       const description = row.description;
-      if (rule.is_regex) {
+      if (rule.is_exact) {
+        if (description === rule.pattern) return rule;
+      } else if (rule.is_regex) {
         try {
           const regex = new RegExp(rule.pattern, 'i');
           if (regex.test(description)) {
