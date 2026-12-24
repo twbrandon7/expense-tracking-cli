@@ -15,17 +15,21 @@ export interface AggregateOptions {
 
 function parseForeignDetail(note?: string, amountTwd?: number): string | null {
   if (!note) return null;
-  const foreignMatch = note.match(/Foreign:\s*([A-Za-z]+)\s*([\d.]+)/i);
+  const foreignMatch = note.match(/Foreign:\s*([A-Za-z]+)\s*([\d,]+(?:\.\d+)?)/i);
   if (!foreignMatch) return null;
 
   const cur = foreignMatch[1].toUpperCase();
-  const foreignAmt = parseFloat(foreignMatch[2]);
+  const foreignAmt = parseFloat(foreignMatch[2].replace(/,/g, ''));
 
   if (cur === 'TWD' || isNaN(foreignAmt) || foreignAmt <= 0) {
     return null;
   }
 
   if (amountTwd && amountTwd > 0) {
+    if (cur === 'KRW') {
+      const rate = (amountTwd * 1000 / foreignAmt).toFixed(2);
+      return `KRW ${foreignAmt.toLocaleString('en-US')} (每 1,000 韓元約 NT$${rate})`;
+    }
     const rate = (amountTwd / foreignAmt).toFixed(2);
     return `${cur} ${foreignAmt} (匯率: ${rate})`;
   }
