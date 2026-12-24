@@ -46,10 +46,25 @@ user_rules:
   - classifier: car_loan
     options:
       description: 行銀非約跨優 元*銀行
-      counterparty: "806 0020986000***529"
+      counterparty: 806 0020986000***529
       is_regex: false
     type: 計畫
     sub_type: 車貸
+  - classifier: transfer
+    options:
+      counterparty: 806 0020272000***357
+    type: 投資
+    sub_type: 股票
+  - pattern: 昇恆昌台中機場
+    transaction_date: "2026-08-06"
+    is_exact: true
+    type: 非計畫
+    sub_type: 韓國旅遊
+  - pattern: 連支*Klook客路
+    transaction_date: "2026-08-10"
+    is_exact: true
+    type: 非計畫
+    sub_type: 韓國旅遊
   - pattern: 紅包
     type: 計畫
     sub_type: 紅包
@@ -141,3 +156,34 @@ llm_rules:
   - pattern: 費用
     type: 非計畫
     sub_type: 雜項開銷
+  - pattern: SEONGSU-DONG|ATPARKSSUNGSOOYUK|KAPEKEIT|BIG BITES|STARFIELD|SHINSEGAE FACTORY STORE|DUAHYEONDAE|KoreaHeritageService|BLUE BOTTLE\s+COFFEE\s+KORE|IMATEU24|JIPOONGSEUNG
+    is_regex: true
+    type: 非計畫
+    sub_type: 韓國旅遊
+  - pattern: 行銀非約跨優
+    type: 帳務處理
+    sub_type: 跨行轉帳
+  - pattern: 阜爾運通
+    type: 非計畫
+    sub_type: 交通
+  - pattern: 東港鎮海宮
+    type: 非計畫
+    sub_type: 雜項開銷
+  - pattern: GOOGLE ONE
+    type: 計畫
+    sub_type: Google Cloud
+  - pattern: 153GOOPOGOOKSOO
+    type: 非計畫
+    sub_type: 韓國旅遊
+  - pattern: EMART24
+    type: 非計畫
+    sub_type: 韓國旅遊
+  - pattern: CU KOR
+    type: 非計畫
+    sub_type: 韓國旅遊
+  - pattern: 龍虎呷
+    type: 非計畫
+    sub_type: 餐飲
+  - pattern: GOOGLE STORE
+    type: 非計畫
+    sub_type: 電子產品
