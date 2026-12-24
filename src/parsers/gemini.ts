@@ -1,6 +1,6 @@
 import fs from 'fs';
 import pdfParse from 'pdf-parse';
-import { GoogleGenAI } from '@google/genai';
+import { createVertexClient, vertexModel } from '../vertex';
 import { BankParser, ParserContext, TransactionRow, TransactionType } from '../types';
 
 interface GeminiResponseItem {
@@ -24,13 +24,6 @@ export class GeminiBankParser implements BankParser {
   readonly id = 'gemini';
 
   async parse(filePath: string, context: ParserContext): Promise<TransactionRow[]> {
-    const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey) {
-      throw new Error(
-        'Gemini parser requires GEMINI_API_KEY environment variable. Please add it to your .env file or environment variables.'
-      );
-    }
-
     if (!fs.existsSync(filePath)) {
       throw new Error(`PDF file not found: ${filePath}`);
     }
@@ -48,7 +41,7 @@ export class GeminiBankParser implements BankParser {
       extractedText = `File: ${filePath}`;
     }
 
-    const ai = new GoogleGenAI({ apiKey });
+    const ai = createVertexClient();
     
     const prompt = `
 Extract all transaction records from the following bank statement text or bill details.
@@ -64,9 +57,9 @@ Statement Text:
 ${extractedText.slice(0, 10000)}
 `;
 
-    console.log(`[Gemini Parser] Sending request to Gemini API for ${filePath}...`);
+    console.log(`[Gemini Parser] Sending request to Vertex AI for ${filePath}...`);
     const response = await ai.models.generateContent({
-      model: 'gemini-2.5-flash',
+      model: vertexModel,
       contents: prompt,
     });
 

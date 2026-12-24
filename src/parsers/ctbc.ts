@@ -1,7 +1,7 @@
 import fs from 'fs';
 import zlib from 'zlib';
 import pdfParse from 'pdf-parse';
-import { GoogleGenAI } from '@google/genai';
+import { createVertexClient, vertexModel } from '../vertex';
 import { BankParser, ParserContext, TransactionRow } from '../types';
 
 function crc32(buf: Buffer): number {
@@ -205,47 +205,40 @@ export class CtbcCreditPdfParser implements BankParser {
     });
 
     if (imagesToOcr.length > 0) {
-      const apiKey = process.env.GEMINI_API_KEY;
-      if (!apiKey) {
-        console.warn(
-          '[CtbcCreditPdfParser] GEMINI_API_KEY is not set. Chinese merchant names rendered as bitmap images cannot be OCR-transcribed.'
-        );
-      } else {
-        try {
-          const ai = new GoogleGenAI({ apiKey });
-          const contents: any[] = [
-            'You are an OCR assistant for a Taiwan credit card statement. Transcribe the exact merchant name from each labeled image snippet below. Return ONLY a JSON object mapping each image ID to its merchant string, e.g. {"img_0": "Merchant A", "img_1": "Merchant B"}.'
-          ];
-          for (let i = 0; i < imagesToOcr.length; i++) {
-            const img = imagesToOcr[i];
-            contents.push(`Image ID: img_${i}`);
-            contents.push({
-              inlineData: {
-                mimeType: 'image/png',
-                data: img.png.toString('base64'),
-              },
-            });
-          }
-
-          console.log(`[CtbcCreditPdfParser] Calling Gemini (gemini-2.5-flash) to OCR ${imagesToOcr.length} merchant images...`);
-          const res = await ai.models.generateContent({
-            model: 'gemini-2.5-flash',
-            contents,
+      try {
+        const ai = createVertexClient();
+        const contents: any[] = [
+          'You are an OCR assistant for a Taiwan credit card statement. Transcribe the exact merchant name from each labeled image snippet below. Return ONLY a JSON object mapping each image ID to its merchant string, e.g. {"img_0": "Merchant A", "img_1": "Merchant B"}.'
+        ];
+        for (let i = 0; i < imagesToOcr.length; i++) {
+          const img = imagesToOcr[i];
+          contents.push(`Image ID: img_${i}`);
+          contents.push({
+            inlineData: {
+              mimeType: 'image/png',
+              data: img.png.toString('base64'),
+            },
           });
-
-          const jsonMatch = res.text?.match(/\{[\s\S]*\}/);
-          if (jsonMatch) {
-            const ocrMap: Record<string, string> = JSON.parse(jsonMatch[0]);
-            imagesToOcr.forEach((img, i) => {
-              const id = `img_${i}`;
-              if (ocrMap[id]) {
-                lines[img.lineIndex].textDesc = ocrMap[id];
-              }
-            });
-          }
-        } catch (err: any) {
-          console.warn(`[CtbcCreditPdfParser] Gemini OCR failed: ${err.message || err}. Falling back to default descriptions.`);
         }
+
+        console.log(`[CtbcCreditPdfParser] Calling Gemini (${vertexModel}) to OCR ${imagesToOcr.length} merchant images...`);
+        const res = await ai.models.generateContent({
+          model: vertexModel,
+          contents,
+        });
+
+        const jsonMatch = res.text?.match(/\{[\s\S]*\}/);
+        if (jsonMatch) {
+          const ocrMap: Record<string, string> = JSON.parse(jsonMatch[0]);
+          imagesToOcr.forEach((img, i) => {
+            const id = `img_${i}`;
+            if (ocrMap[id]) {
+              lines[img.lineIndex].textDesc = ocrMap[id];
+            }
+          });
+        }
+      } catch (err: any) {
+        console.warn(`[CtbcCreditPdfParser] Gemini OCR failed: ${err.message || err}. Falling back to default descriptions.`);
       }
     }
 

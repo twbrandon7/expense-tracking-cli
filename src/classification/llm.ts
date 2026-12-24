@@ -1,5 +1,5 @@
-import { GoogleGenAI } from '@google/genai';
-import { ClassificationConfig, ClassificationRule, TransactionRow } from '../types';
+import { createVertexClient, vertexModel } from '../vertex';
+import { ClassificationConfig, TransactionRow } from '../types';
 import { extractTaxonomy } from './rules';
 
 export interface LlmClassificationResult {
@@ -13,13 +13,7 @@ export async function classifyWithGeminiBatch(
   unclassifiedRows: TransactionRow[],
   config: ClassificationConfig
 ): Promise<Map<string, LlmClassificationResult>> {
-  const apiKey = process.env.GEMINI_API_KEY;
   const resultMap = new Map<string, LlmClassificationResult>();
-
-  if (!apiKey || apiKey.trim().length === 0) {
-    console.warn('GEMINI_API_KEY not found in environment. Skipping Gemini LLM fallback.');
-    return resultMap;
-  }
 
   // Deduplicate descriptions to minimize API calls
   const uniqueItemsMap = new Map<string, TransactionRow>();
@@ -40,7 +34,7 @@ export async function classifyWithGeminiBatch(
     return resultMap;
   }
 
-  const ai = new GoogleGenAI({ apiKey });
+  const ai = createVertexClient();
   const taxonomy = extractTaxonomy(config);
   const knownTypes = Object.keys(taxonomy);
   const typesDesc = knownTypes.length > 0
@@ -64,7 +58,7 @@ Instructions:
   try {
     const prompt = `Classify the following transactions:\n${JSON.stringify(items, null, 2)}`;
     const response = await ai.models.generateContent({
-      model: 'gemini-2.5-flash',
+      model: vertexModel,
       contents: prompt,
       config: {
         systemInstruction,
