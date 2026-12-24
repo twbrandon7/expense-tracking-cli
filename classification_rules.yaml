@@ -55,9 +55,9 @@ user_rules:
       counterparty: 806 0020272000***357
     type: 投資
     sub_type: 股票
-  - pattern: 昇恆昌台中機場
+  - pattern: ^昇[恆恒]昌台中機場$
     transaction_date: "2026-08-06"
-    is_exact: true
+    is_regex: true
     type: 非計畫
     sub_type: 韓國旅遊
   - pattern: 連支*Klook客路
