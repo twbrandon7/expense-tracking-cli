@@ -110,7 +110,9 @@ export async function fetchBankAttachments(
 
   const gmail = google.gmail({ version: 'v1', auth: authClient });
   const { afterDate, beforeDate } = calculateSearchWindow(targetYearMonth.year, targetYearMonth.month);
-  const query = `from:${bank.sender} after:${afterDate} before:${beforeDate}`;
+  const keyword = bank.title_keyword?.trim();
+  const subjectFilter = keyword ? ` subject:"${keyword}"` : '';
+  const query = `from:${bank.sender} after:${afterDate} before:${beforeDate}${subjectFilter}`;
   console.log(`Searching Gmail for bank ${bank.bank_name} using query: "${query}"...`);
 
   const targetCycleStr = `${targetYearMonth.year}-${String(targetYearMonth.month).padStart(2, '0')}`;

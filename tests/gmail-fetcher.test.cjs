@@ -50,10 +50,20 @@ test('downloads only the second-page statement for the requested month', async t
   assert.deepEqual(fullMessages, ['second']);
   assert.equal(queries.length, 2);
   assert.equal(queries[0], queries[1]);
+  assert.match(queries[0], /subject:"玉山銀行簽帳金融卡電子對帳單"/);
 });
 
 test('rejects duplicate statements across pages before downloading', async t => {
   const { result, fullMessages } = mockFetch(t, { first: august, second: august });
   await assert.rejects(result, /Expected exactly 1/);
   assert.deepEqual(fullMessages, []);
+});
+
+test('supports older configurations without a title keyword', async t => {
+  const { result, queries, fullMessages } = mockFetch(t, { first: august, second: july }, {
+    ...bank, title_keyword: undefined,
+  });
+  assert.equal((await result).length, 1);
+  assert.doesNotMatch(queries[0], /subject:/);
+  assert.deepEqual(fullMessages, ['first']);
 });

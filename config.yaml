@@ -7,6 +7,7 @@ banks:
     bank_name: "E.SUN Bank"
     enabled: true
     sender: "Service@info.esunbank.com"
+    title_keyword: "玉山銀行簽帳金融卡電子對帳單"
     title_pattern: '玉山銀行簽帳金融卡電子對帳單 \((?<roc_year>\d{2,3})(?<month>\d{1,2})\)'
     offset:
       year_offset: 0
@@ -20,6 +21,7 @@ banks:
     bank_name: "E.SUN Bank"
     enabled: true
     sender: "estatement@esunbank.com"
+    title_keyword: "綜合對帳單"
     title_pattern: '玉山銀行(?<year>\d{4})年(?<month>\d{2})月綜合對帳單'
     offset:
       year_offset: 0
@@ -33,6 +35,7 @@ banks:
     bank_name: "CTBC Bank"
     enabled: true
     sender: "ebill@estats.ctbcbank.com"
+    title_keyword: "中國信託信用卡電子帳單"
     title_pattern: '中國信託信用卡電子帳單 (?<roc_year>\d{3})(?<month>\d{2})'
     offset:
       year_offset: 0

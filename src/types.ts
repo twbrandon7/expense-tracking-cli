@@ -33,6 +33,7 @@ export interface BankConfig {
   bank_name: string;
   enabled: boolean;
   sender: string;
+  title_keyword?: string;
   title_pattern: string;
   offset: OffsetConfig;
   attachment: AttachmentConfig;
