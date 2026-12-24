@@ -4,6 +4,7 @@
   "description": "Bank statement and bill email fetcher CLI for expense tracking",
   "main": "dist/cli.js",
   "scripts": {
+    "test": "node -r ts-node/register --test tests/*.test.cjs",
     "build": "tsc",
     "auth": "ts-node src/cli.ts auth",
     "fetch": "ts-node src/cli.ts fetch",
