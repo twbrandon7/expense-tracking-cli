@@ -94,6 +94,7 @@ banks:
     bank_name: "E.SUN Bank"
     enabled: true
     sender: "Service@info.esunbank.com"
+    title_keyword: "玉山銀行簽帳金融卡電子對帳單"
     title_pattern: '玉山銀行簽帳金融卡電子對帳單 \((?<roc_year>\d{2,3})(?<month>\d{1,2})\)'
     offset:
       year_offset: 0
@@ -108,6 +109,7 @@ banks:
     bank_name: "CTBC Bank"
     enabled: true
     sender: "ebill@estats.ctbcbank.com"
+    title_keyword: "中國信託信用卡電子帳單"
     title_pattern: '中國信託信用卡電子帳單 (?<roc_year>\d{3})(?<month>\d{2})'
     offset:
       year_offset: 0
@@ -120,6 +122,8 @@ banks:
 ```
 
 ---
+
+Optional `title_keyword` narrows the Gmail search to a phrase in the subject. The fetcher checks all result pages and applies `title_pattern` and the offsets to identify the billing month. It downloads attachments only when exactly one message matches.
 
 ## Usage
 
