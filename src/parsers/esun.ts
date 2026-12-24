@@ -2,6 +2,29 @@ import fs from 'fs';
 import pdfParse from 'pdf-parse';
 import { BankParser, ParserContext, TransactionRow } from '../types';
 
+// The PDF positions the original amount and TWD debit in separate columns.
+// Keep their boundary when converting the page into transaction lines.
+async function renderDebitPage(page: {
+  getTextContent(): Promise<{ items: { str: string; transform: number[] }[] }>;
+}): Promise<string> {
+  const { items } = await page.getTextContent();
+  const lines = new Map<number, typeof items>();
+  for (const item of items) {
+    const y = item.transform[5];
+    const line = lines.get(y) || [];
+    line.push(item);
+    lines.set(y, line);
+  }
+
+  return Array.from(lines.values(), line => {
+    const columns = line.sort((a, b) => a.transform[4] - b.transform[4]);
+    // The 臺幣金額 column starts at x=537 in the E.SUN debit layout.
+    const left = columns.filter(item => item.transform[4] < 537).map(item => item.str).join('');
+    const right = columns.filter(item => item.transform[4] >= 537).map(item => item.str).join('');
+    return right ? `${left} ${right}` : left;
+  }).join('\n');
+}
+
 export class EsunDebitPdfParser implements BankParser {
   readonly id = 'esun-debit';
 
@@ -12,7 +35,7 @@ export class EsunDebitPdfParser implements BankParser {
 
     const dataBuffer = fs.readFileSync(filePath);
     const pdfSource = context.password ? { data: dataBuffer, password: context.password } : dataBuffer;
-    const pdfData = await pdfParse(pdfSource as any);
+    const pdfData = await pdfParse(pdfSource as any, { pagerender: renderDebitPage });
     const text = pdfData.text;
 
     if (!text || text.trim().length === 0) {
@@ -28,8 +51,8 @@ export class EsunDebitPdfParser implements BankParser {
     // Regex for card number: 卡號： 5110-XXXX-XXXX-1480
     const cardRegex = /卡號[：:]\s*(?<card>[0-9X\-]+)/i;
 
-    // Foreign transaction: 07/0107/03VULTR BY CONSTANT USA MATAWAN 07/02USD6.35202
-    const foreignRegex = /^(?<txDate>\d{2}\/\d{2})(?<deductDate>\d{2}\/\d{2})\s*(?<desc>.+?)\s+(?<fxDate>\d{2}\/\d{2})\s*(?<foreignCur>[A-Z]{3}|NT\$|\$)\s*(?<amounts>[\d,.]+)$/;
+    // Foreign transaction: 07/0107/03VULTR BY CONSTANT USA MATAWAN 07/02USD6.35 202
+    const foreignRegex = /^(?<txDate>\d{2}\/\d{2})(?<deductDate>\d{2}\/\d{2})\s*(?<desc>.+?)\s+(?<fxDate>\d{2}\/\d{2})\s*(?<foreignCur>[A-Z]{3}|NT\$|\$)\s*(?<foreignAmt>[\d,]+(?:\.\d+)?)\s+(?<twdAmt>[\d,]+(?:\.\d+)?)$/;
 
     // Cashback line: 08/1008/10DEBIT 基本回饋-4 or -4.00
     const cashbackRegex = /^(?<txDate>\d{2}\/\d{2})(?<deductDate>\d{2}\/\d{2})\s*(?<desc>.+?)\s*-(?<amount>[\d,]+(?:\.\d+)?)$/;
@@ -94,9 +117,8 @@ export class EsunDebitPdfParser implements BankParser {
         // Try foreign regex first
         const foreignMatch = line.match(foreignRegex);
         if (foreignMatch && foreignMatch.groups) {
-          const { txDate, desc, fxDate, foreignCur, amounts } = foreignMatch.groups;
+          const { txDate, desc, fxDate, foreignCur, foreignAmt, twdAmt } = foreignMatch.groups;
           const cleanDesc = desc.trim();
-          const { foreignAmt, twdAmt } = this.splitForeignAndTwdAmount(foreignCur, amounts);
           const cleanAmount = parseFloat(twdAmt.replace(/,/g, '')) || 0;
           const formattedDate = this.formatDate(txDate, context.billingPeriod);
           const noteParts: string[] = [];
@@ -117,6 +139,10 @@ export class EsunDebitPdfParser implements BankParser {
             source_email_id: context.emailId,
           });
           continue;
+        }
+
+        if (/^\d{2}\/\d{2}\d{2}\/\d{2}.*\d{2}\/\d{2}\s*(?:[A-Z]{3}|NT\$|\$)\s*[\d,.]/.test(line)) {
+          throw new Error('Cannot separate the original and TWD amounts on an E.SUN debit transaction.');
         }
 
         // Try standard regex (domestic or foreign fee)
@@ -169,39 +195,5 @@ export class EsunDebitPdfParser implements BankParser {
     }
 
     return `${year}-${String(txMonth).padStart(2, '0')}-${String(txDay).padStart(2, '0')}`;
-  }
-
-  private splitForeignAndTwdAmount(foreignCur: string, numStr: string): { foreignAmt: string; twdAmt: string } {
-    const trimmed = numStr.trim();
-
-    // Case 1: Separated by whitespace
-    const spaceParts = trimmed.split(/\s+/);
-    if (spaceParts.length >= 2) {
-      return { foreignAmt: spaceParts[0], twdAmt: spaceParts[1] };
-    }
-
-    // Case 2: Contains decimal point (e.g. "6.35202" -> FX: 6.35, TWD: 202)
-    const dotIndex = trimmed.indexOf('.');
-    if (dotIndex !== -1) {
-      const foreignDecimals = 2;
-      const splitIndex = dotIndex + 1 + foreignDecimals;
-      return {
-        foreignAmt: trimmed.slice(0, splitIndex),
-        twdAmt: trimmed.slice(splitIndex),
-      };
-    }
-
-    // Case 3: Same currency / TWD repetition (e.g. "5656" -> 56 & 56, "7575" -> 75 & 75)
-    if (foreignCur.toUpperCase() === 'TWD' || foreignCur.toUpperCase() === 'NT$') {
-      const halfLen = Math.floor(trimmed.length / 2);
-      const firstHalf = trimmed.slice(0, halfLen);
-      const secondHalf = trimmed.slice(halfLen);
-      if (firstHalf === secondHalf) {
-        return { foreignAmt: firstHalf, twdAmt: secondHalf };
-      }
-    }
-
-    // Fallback
-    return { foreignAmt: trimmed, twdAmt: trimmed };
   }
 }
