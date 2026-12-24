@@ -187,3 +187,27 @@ llm_rules:
   - pattern: GOOGLE STORE
     type: 非計畫
     sub_type: 電子產品
+  - pattern: WHOLEFDS
+    type: 非計畫
+    sub_type: 餐飲
+  - pattern: UBER
+    type: 非計畫
+    sub_type: 交通
+  - pattern: TRADER JOE
+    type: 非計畫
+    sub_type: 餐飲
+  - pattern: YOUTUBE
+    type: 計畫
+    sub_type: YouTube Member
+  - pattern: 統一商場
+    type: 非計畫
+    sub_type: 餐飲
+  - pattern: Play Books
+    type: 非計畫
+    sub_type: 娛樂
+  - pattern: Ｋｌｏｏｋ客路
+    type: 非計畫
+    sub_type: 旅行/住宿
+  - pattern: OPENAI
+    type: 計畫
+    sub_type: ChatGPT
