@@ -211,3 +211,24 @@ llm_rules:
   - pattern: OPENAI
     type: 計畫
     sub_type: ChatGPT
+  - pattern: 新月廣場
+    type: 非計畫
+    sub_type: 餐飲
+  - pattern: 網銀非約跨優 車
+    type: 計畫
+    sub_type: 車貸
+  - pattern: 上宇林
+    type: 非計畫
+    sub_type: 餐飲
+  - pattern: ＰＡＲＫＩＮＧ
+    type: 非計畫
+    sub_type: 交通
+  - pattern: 統一速邁自販
+    type: 非計畫
+    sub_type: 餐飲
+  - pattern: 星寶蔥達人
+    type: 非計畫
+    sub_type: 餐飲
+  - pattern: RUNPOD
+    type: 計畫
+    sub_type: RunPod
