@@ -42,4 +42,4 @@ A Node.js & TypeScript CLI application that connects to Gmail via OAuth2 Desktop
 ## Further Notes
 
 - Relies on Google OAuth2 Desktop client application credentials (`credentials.json`).
-- `gemini` fallback parser requires `GEMINI_API_KEY` when triggered.
+- `gemini` fallback parser requires Vertex AI ADC and `GOOGLE_CLOUD_PROJECT`.

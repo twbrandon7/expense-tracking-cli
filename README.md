@@ -18,7 +18,7 @@ Automated CLI tool to retrieve electronic bank statements and bills from Gmail, 
 
 - **Node.js**: v18.0.0 or higher
 - **Google Cloud Account**: For Gmail API OAuth 2.0 Client ID
-- **Google Gemini API Key**: For fallback parsing and OCR via Gemini 2.5 Flash
+- **Google Cloud**: Vertex AI with Application Default Credentials (ADC)
 
 ---
 
@@ -62,20 +62,22 @@ npm install
 
 ### 3. Environment Variables (`.env`)
 
-Create a `.env` file in the project root to configure your Gemini API key:
+Create a `.env` file in the project root to configure your Google Cloud project:
 
 ```bash
 cp .env.example .env 2>/dev/null || touch .env
 ```
 
-Add your Gemini API Key and Statement Password to `.env`:
+Add your Google Cloud project ID and statement password to `.env`:
 
 ```env
-GEMINI_API_KEY=your_gemini_api_key_here
+GOOGLE_CLOUD_PROJECT=your_project_id
 STATEMENT_PASSWORD=your_pdf_password_here
 ```
 
-> **Note**: Get your Gemini API key from [Google AI Studio](https://aistudio.google.com/).
+Enable billing and the Vertex AI API (`aiplatform.googleapis.com`) for the project. Use an account with the Vertex AI User role and sign in locally with `gcloud auth application-default login`. Gmail OAuth is separate.
+
+Classification, PDF extraction and CTBC OCR use Gemini 3.8 Flash on Vertex AI's global endpoint. Model calls use ADC. If classification fails or returns incomplete results, the pipeline stops before syncing to Sheets.
 
 ---
 
