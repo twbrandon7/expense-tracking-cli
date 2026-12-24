@@ -113,87 +113,64 @@ export async function fetchBankAttachments(
   const query = `from:${bank.sender} after:${afterDate} before:${beforeDate}`;
   console.log(`Searching Gmail for bank ${bank.bank_name} using query: "${query}"...`);
 
-  const response = await gmail.users.messages.list({
-    userId: 'me',
-    q: query,
-    maxResults: 50,
-  });
-
-  const messages = response.data.messages || [];
-  if (messages.length === 0) {
-    console.log(`No emails found for sender ${bank.sender} in search window (${afterDate} to ${beforeDate}).`);
-    return [];
-  }
-
-  // Filter messages by subject pattern and exact billing cycle
-  const matchingMessages: Array<{
-    msg: gmail_v1.Schema$Message;
-    subject: string;
-    sender: string;
-    extractedPeriod: { year: number; month: number };
-  }> = [];
-
-  for (const msgRef of messages) {
-    if (!msgRef.id) continue;
-
-    const msg = await gmail.users.messages.get({
+  const targetCycleStr = `${targetYearMonth.year}-${String(targetYearMonth.month).padStart(2, '0')}`;
+  let pageToken: string | undefined;
+  let matched: { id: string; subject: string } | undefined;
+  do {
+    const response = await gmail.users.messages.list({
       userId: 'me',
-      id: msgRef.id,
-      format: 'full',
+      q: query,
+      maxResults: 50,
+      pageToken,
     });
 
-    const headers = msg.data.payload?.headers || [];
-    const subjectHeader = headers.find((h) => h.name?.toLowerCase() === 'subject')?.value || '';
-    const senderHeader = headers.find((h) => h.name?.toLowerCase() === 'from')?.value || bank.sender;
-
-    const extractedPeriod = extractBillingPeriod(subjectHeader, bank);
-    if (!extractedPeriod) {
-      continue;
-    }
-
-    if (
-      extractedPeriod.year === targetYearMonth.year &&
-      extractedPeriod.month === targetYearMonth.month
-    ) {
-      matchingMessages.push({
-        msg: msg.data,
-        subject: subjectHeader,
-        sender: senderHeader,
-        extractedPeriod,
+    for (const ref of response.data.messages || []) {
+      if (!ref.id) continue;
+      const metadata = await gmail.users.messages.get({
+        userId: 'me',
+        id: ref.id,
+        format: 'metadata',
+        metadataHeaders: ['Subject'],
       });
+      const headers = metadata.data.payload?.headers || [];
+      const subject = headers.find(h => h.name?.toLowerCase() === 'subject')?.value || '';
+      const period = extractBillingPeriod(subject, bank);
+      if (period?.year !== targetYearMonth.year || period.month !== targetYearMonth.month) {
+        continue;
+      }
+
+      if (matched) {
+        throw new Error(
+          `Multiple matching emails for bank ${bank.bank_name} (${bank.bank_id}) in billing cycle ${targetCycleStr}. Expected exactly 1. Aborting to avoid ambiguity.`
+        );
+      }
+      matched = { id: ref.id, subject };
     }
-  }
+    pageToken = response.data.nextPageToken || undefined;
+  } while (pageToken);
 
-  const targetCycleStr = `${targetYearMonth.year}-${String(targetYearMonth.month).padStart(2, '0')}`;
-
-  if (matchingMessages.length === 0) {
+  if (!matched) {
     console.log(`No matching statement email found for billing cycle: ${targetCycleStr} (Bank: ${bank.bank_name})`);
     return [];
   }
 
-  if (matchingMessages.length > 1) {
-    throw new Error(
-      `Found ${matchingMessages.length} matching emails for bank ${bank.bank_name} (${bank.bank_id}) in billing cycle ${targetCycleStr}. Expected exactly 1. Aborting to avoid ambiguity.`
-    );
-  }
-
-  const matched = matchingMessages[0];
-  const msgId = matched.msg.id!;
-  console.log(
-    `Found matching email ID ${msgId}: "${matched.subject}" -> Billing Cycle: ${targetCycleStr}`
-  );
+  const msgId = matched.id;
+  console.log(`Found matching email ID ${msgId}: "${matched.subject}" -> Billing Cycle: ${targetCycleStr}`);
+  const message = await gmail.users.messages.get({ userId: 'me', id: msgId, format: 'full' });
+  const headers = message.data.payload?.headers || [];
+  const sender = headers.find(h => h.name?.toLowerCase() === 'from')?.value || bank.sender;
 
   const parserContext: ParserContext = {
     bankConfig: bank,
-    billingPeriod: matched.extractedPeriod,
-    emailSender: matched.sender,
+    billingPeriod: targetYearMonth,
+    emailSender: sender,
     emailSubject: matched.subject,
     emailId: msgId,
     password,
   };
 
   const results: FetchedAttachment[] = [];
-  const parts = matched.msg.payload?.parts || [];
+  const parts = message.data.payload?.parts || [];
 
   for (const part of parts) {
     const filename = part.filename;
